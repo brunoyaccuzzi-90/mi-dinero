@@ -1,0 +1,9 @@
+{
+  "name": "Mi Dinero",
+  "short_name": "Mi Dinero",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f6fa",
+  "theme_color": "#101b2d",
+  "description": "Control personal de ingresos, gastos y objetivos en euros."
+}
