@@ -38,7 +38,7 @@ nav button{border:0;background:none;color:#8993a5;font-size:11px;display:grid;ga
 <section id="movements" class="view"><div class="section-head"><h2>Movimientos</h2><button class="smallbtn" onclick="exportCSV()">Exportar CSV</button></div><div class="card"><div class="form-grid"><div class="field"><label>Mes</label><input id="filterMonth" type="month"></div><div class="field"><label>Tipo</label><select id="filterType" onchange="renderMovements()"><option value="all">Todos</option><option value="expense">Gastos</option><option value="income">Ingresos</option></select></div></div></div><div class="card" id="allMovements"></div><button class="primary" onclick="openForm('expense')">＋ Nuevo movimiento</button></section>
 <section id="add" class="view"><div class="section-head"><h2>Nuevo movimiento</h2></div><div class="card"><div class="toggle"><button id="expenseTab" class="active" onclick="setType('expense')">Gasto</button><button id="incomeTab" onclick="setType('income')">Ingreso</button></div><form id="movementForm"><div class="form-grid"><div class="field full"><label>Concepto</label><input id="concept" required placeholder="Ej. Compra supermercado"></div><div class="field"><label>Importe (€)</label><input id="amountInput" type="number" min=".01" step=".01" required placeholder="0,00"></div><div class="field"><label>Fecha</label><input id="dateInput" type="date" required></div><div class="field full"><label>Categoría</label><select id="category"></select></div><div class="field full"><label>Nota (opcional)</label><input id="memo" placeholder="Detalle adicional"></div></div><button class="primary" type="submit">Guardar movimiento</button></form></div><p class="note">Luz, agua y tabaco se cargan manualmente cada vez que corresponda. No se generan gastos automáticos.</p></section>
 <section id="goals" class="view"><div class="section-head"><h2>Mis objetivos</h2><button class="smallbtn" onclick="addGoal()">＋ Crear</button></div><div id="goalsList"></div></section>
-<section id="settings" class="view"><div class="section-head"><h2>Configuración</h2></div><div class="card" id="cloudCard"><b>Sincronización entre dispositivos</b><p class="note" id="cloudStatus">Conectá tu cuenta para guardar tus datos en la nube.</p><div class="field"><label>Correo electrónico</label><input id="cloudEmail" type="email" autocomplete="email" placeholder="tu@email.com"></div><div class="field"><label>Contraseña</label><input id="cloudPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Mínimo 8 caracteres"></div><div class="form-grid"><button class="smallbtn" type="button" onclick="cloudSignUp()">Crear cuenta</button><button class="smallbtn" type="button" onclick="cloudSignIn()">Iniciar sesión</button></div><button class="primary" type="button" onclick="cloudSync()">Sincronizar ahora</button><button class="smallbtn" type="button" style="margin-top:8px" onclick="cloudSignOut()">Cerrar sesión</button></div><div class="card"><b>Cuotas iPhone · Cetelem</b><p class="note">Cuota mensual: 54,96 €. Plan de 24 cuotas. Primera cuota: 05/08/2026. La cuota 24 vence el 05/07/2028.</p><div class="field"><label>Cuotas pagadas (actualizá solo después de pagar)</label><input id="paidInstallments" type="number" min="0" max="24" value="0"></div><button class="primary" onclick="saveInstallments()">Actualizar cuotas pagadas</button><p class="note" id="installmentSettings"></p></div><div class="card"><b>Datos y privacidad</b><p class="note">Esta versión guarda los movimientos en este dispositivo y navegador. Todavía no sincroniza entre dispositivos. Exportá una copia CSV periódicamente.</p><button class="smallbtn" onclick="exportCSV()">Exportar mis movimientos (CSV)</button></div></section>
+<section id="settings" class="view"><div class="section-head"><h2>Configuración</h2></div><div class="card" id="cloudCard"><b>Sincronización entre dispositivos</b><p class="note" id="cloudStatus">Conectá tu cuenta para guardar tus datos en la nube.</p><div class="field"><label>Correo electrónico</label><input id="cloudEmail" type="email" autocomplete="email" placeholder="tu@email.com"></div><div class="field"><label>Contraseña</label><input id="cloudPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Mínimo 8 caracteres"></div><div class="form-grid"><button class="smallbtn" type="button" onclick="cloudSignUp()">Crear cuenta</button><button class="smallbtn" type="button" onclick="cloudSignIn()">Iniciar sesión</button></div><button class="primary" type="button" onclick="cloudSync()">Sincronizar ahora</button><button class="smallbtn" type="button" style="margin-top:8px" onclick="cloudSignOut()">Cerrar sesión</button></div><div class="card"><b>Cuotas iPhone · Cetelem</b><p class="note">Cuota mensual: 54,96 €. Plan de 24 cuotas. Primera cuota: 05/08/2026. La cuota 24 vence el 05/07/2028.</p><div class="field"><label>Cuotas pagadas (actualizá solo después de pagar)</label><input id="paidInstallments" type="number" min="0" max="24" value="0"></div><button class="primary" onclick="saveInstallments()">Actualizar cuotas pagadas</button><p class="note" id="installmentSettings"></p></div><div class="card"><b>Datos y privacidad</b><p class="note">Los movimientos y objetivos se sincronizan con tu cuenta. Las cuotas Cetelem también se sincronizan al pulsar «Sincronizar ahora». Exportá una copia CSV periódicamente.</p><button class="smallbtn" onclick="exportCSV()">Exportar mis movimientos (CSV)</button></div></section>
 </main>
 <nav><button class="active" data-view="dashboard" onclick="showView('dashboard')"><strong>⌂</strong>Inicio</button><button data-view="movements" onclick="showView('movements')"><strong>≡</strong>Movimientos</button><button data-view="add" onclick="openForm('expense')"><strong>＋</strong>Agregar</button><button data-view="goals" onclick="showView('goals')"><strong>◎</strong>Objetivos</button><button data-view="settings" onclick="showView('settings')"><strong>⚙</strong>Ajustes</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -81,6 +81,36 @@ function localToRemoteMovement(x,userId){return {user_id:userId,client_id:String
 function remoteToLocalMovement(x){return {id:x.client_id,clientId:x.client_id,type:x.kind,amount:Number(x.amount),category:x.category,concept:x.description,date:x.occurred_on,memo:'',updatedAt:x.updated_at,deletedAt:x.deleted_at||null};}
 function localToRemoteGoal(x,userId){return {user_id:userId,client_id:String(x.clientId||x.id),name:x.name,target_amount:x.target,current_amount:x.saved||0,updated_at:x.updatedAt||new Date(0).toISOString(),deleted_at:x.deletedAt||null};}
 function remoteToLocalGoal(x){return {id:x.client_id,clientId:x.client_id,name:x.name,target:Number(x.target_amount),saved:Number(x.current_amount),updatedAt:x.updated_at,deletedAt:x.deleted_at||null};}
+
+async function syncInstallments(userId){
+ const planKey='cetelem-iphone-2026';
+ let {data:plan,error:planError}=await sb.from('installment_plans').select('*').eq('user_id',userId).eq('client_id',planKey).maybeSingle();
+ if(planError)throw planError;
+ if(!plan){
+  const created=await sb.from('installment_plans').insert({user_id:userId,client_id:planKey,name:'iPhone',provider:'Cetelem',installment_amount:54.96,total_installments:24,first_due_date:'2026-08-05'}).select('*').single();
+  if(created.error)throw created.error;plan=created.data;
+ }
+ const fetched=await sb.from('installment_payments').select('*').eq('user_id',userId).eq('plan_id',plan.id);
+ if(fetched.error)throw fetched.error;
+ const existing=new Map((fetched.data||[]).map(p=>[p.installment_number,p]));
+ const localPaid=Math.max(0,Math.min(24,Number(data.paidInstallments||0)));
+ for(let n=1;n<=24;n++){
+  const due=new Date(Date.UTC(2026,7+n-1,5)).toISOString().slice(0,10);
+  const old=existing.get(n);
+  const shouldBePaid=Boolean(old&&old.status==='paid')||n<=localPaid;
+  if(!old){
+   const ins=await sb.from('installment_payments').insert({user_id:userId,plan_id:plan.id,client_id:planKey+'-'+String(n).padStart(2,'0'),installment_number:n,due_date:due,paid_at:shouldBePaid?due:null,amount:54.96,status:shouldBePaid?'paid':'pending'});
+   if(ins.error)throw ins.error;
+  }else if(shouldBePaid&&old.status!=='paid'){
+   const upd=await sb.from('installment_payments').update({status:'paid',paid_at:due,updated_at:new Date().toISOString()}).eq('id',old.id).eq('user_id',userId);
+   if(upd.error)throw upd.error;
+  }
+ }
+ const refreshed=await sb.from('installment_payments').select('installment_number,status').eq('user_id',userId).eq('plan_id',plan.id);
+ if(refreshed.error)throw refreshed.error;
+ data.paidInstallments=Math.max(localPaid,(refreshed.data||[]).filter(p=>p.status==='paid').length);
+}
+
 async function cloudSync(){
  const {data:sessionData}=await sb.auth.getSession();const user=sessionData.session?.user;if(!user){cloudMsg('Primero iniciá sesión.');return;}
  cloudMsg('Sincronizando datos…');
@@ -95,11 +125,12 @@ async function cloudSync(){
   for(const x of data.goals){const r=gm.get(x.clientId);if(!r||Date.parse(x.updatedAt||0)>Date.parse(r.updated_at||0))upG.push(localToRemoteGoal(x,user.id));else Object.assign(x,remoteToLocalGoal(r));}
   if(upT.length){const q=await sb.from('transactions').upsert(upT,{onConflict:'user_id,client_id'});if(q.error)throw q.error;}
   if(upG.length){const q=await sb.from('savings_goals').upsert(upG,{onConflict:'user_id,client_id'});if(q.error)throw q.error;}
+  await syncInstallments(user.id);
   const [freshT,freshG]=await Promise.all([sb.from('transactions').select('*'),sb.from('savings_goals').select('*')]);
   if(freshT.error)throw freshT.error;if(freshG.error)throw freshG.error;
   const localT=new Map(data.movements.map(x=>[x.clientId, x]));for(const r of freshT.data||[]){if(!localT.has(r.client_id))data.movements.push(remoteToLocalMovement(r));else {const x=localT.get(r.client_id);if(Date.parse(r.updated_at||0)>Date.parse(x.updatedAt||0))Object.assign(x,remoteToLocalMovement(r));}}
   const localG=new Map(data.goals.map(x=>[x.clientId,x]));for(const r of freshG.data||[]){if(!localG.has(r.client_id))data.goals.push(remoteToLocalGoal(r));else {const x=localG.get(r.client_id);if(Date.parse(r.updated_at||0)>Date.parse(x.updatedAt||0))Object.assign(x,remoteToLocalGoal(r));}}
-  localStorage.setItem(KEY,JSON.stringify(data));render();renderMovements();renderGoals();cloudMsg('Sincronización completada. Movimientos y objetivos actualizados en la nube.');
+  localStorage.setItem(KEY,JSON.stringify(data));render();renderMovements();renderGoals();cloudMsg('Sincronización completada. Movimientos, objetivos y cuotas Cetelem actualizados en la nube.');
  }catch(e){cloudMsg('No se pudo sincronizar: '+(e.message||'Error desconocido'));}
 }
 sb.auth.getSession().then(({data})=>{if(data.session){cloudUser=data.session.user;cloudMsg('Sesión activa: '+(cloudUser.email||'cuenta conectada')+'.');}});
