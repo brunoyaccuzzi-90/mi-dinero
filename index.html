@@ -99,10 +99,10 @@ async function syncInstallments(userId){
   const old=existing.get(n);
   const shouldBePaid=Boolean(old&&old.status==='paid')||n<=localPaid;
   if(!old){
-   const ins=await sb.from('installment_payments').insert({user_id:userId,plan_id:plan.id,client_id:planKey+'-'+String(n).padStart(2,'0'),installment_number:n,due_date:due,paid_at:shouldBePaid?due:null,amount:54.96,status:shouldBePaid?'paid':'pending'});
+   const ins=await sb.from('installment_payments').insert({user_id:userId,plan_id:plan.id,client_id:planKey+'-'+String(n).padStart(2,'0'),installment_number:n,due_date:due,paid_at:null,amount:54.96,status:shouldBePaid?'paid':'pending'});
    if(ins.error)throw ins.error;
   }else if(shouldBePaid&&old.status!=='paid'){
-   const upd=await sb.from('installment_payments').update({status:'paid',paid_at:due,updated_at:new Date().toISOString()}).eq('id',old.id).eq('user_id',userId);
+   const upd=await sb.from('installment_payments').update({status:'paid',paid_at:null,updated_at:new Date().toISOString()}).eq('id',old.id).eq('user_id',userId);
    if(upd.error)throw upd.error;
   }
  }
