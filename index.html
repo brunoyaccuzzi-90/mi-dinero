@@ -143,12 +143,18 @@ async function cloudSync(){
   for(const x of data.goals){const r=gm.get(x.clientId);if(!r||Date.parse(x.updatedAt||0)>Date.parse(r.updated_at||0))upG.push(localToRemoteGoal(x,user.id));else Object.assign(x,remoteToLocalGoal(r));}
   if(upT.length){const q=await sb.from('transactions').upsert(upT,{onConflict:'user_id,client_id'});if(q.error)throw q.error;}
   if(upG.length){const q=await sb.from('savings_goals').upsert(upG,{onConflict:'user_id,client_id'});if(q.error)throw q.error;}
+  const {data:remoteBudgets,error:budgetError}=await sb.from('category_budgets').select('*').eq('user_id',user.id);if(budgetError)throw budgetError;
+  const remoteBudgetMap=new Map((remoteBudgets||[]).map(x=>[x.category,x]));const upBudgets=[];
+  for(const b of data.budgets){const r=remoteBudgetMap.get(b.category);if(!r||Date.parse(b.updatedAt||0)>Date.parse(r.updated_at||0))upBudgets.push({user_id:user.id,category:b.category,monthly_limit:b.limit,updated_at:b.updatedAt||new Date().toISOString()});else{b.limit=Number(r.monthly_limit);b.updatedAt=r.updated_at;}}
+  if(upBudgets.length){const q=await sb.from('category_budgets').upsert(upBudgets,{onConflict:'user_id,category'});if(q.error)throw q.error;}
+  const {data:latestBudgets,error:latestBudgetError}=await sb.from('category_budgets').select('*').eq('user_id',user.id);if(latestBudgetError)throw latestBudgetError;
+  const localBudgetMap=new Map(data.budgets.map(b=>[b.category,b]));for(const r of latestBudgets||[]){const b=localBudgetMap.get(r.category);if(!b)data.budgets.push({category:r.category,limit:Number(r.monthly_limit),updatedAt:r.updated_at});else if(Date.parse(r.updated_at||0)>Date.parse(b.updatedAt||0)){b.limit=Number(r.monthly_limit);b.updatedAt=r.updated_at;}}
   await syncInstallments(user.id);
   const [freshT,freshG]=await Promise.all([sb.from('transactions').select('*'),sb.from('savings_goals').select('*')]);
   if(freshT.error)throw freshT.error;if(freshG.error)throw freshG.error;
   const localT=new Map(data.movements.map(x=>[x.clientId, x]));for(const r of freshT.data||[]){if(!localT.has(r.client_id))data.movements.push(remoteToLocalMovement(r));else {const x=localT.get(r.client_id);if(Date.parse(r.updated_at||0)>Date.parse(x.updatedAt||0))Object.assign(x,remoteToLocalMovement(r));}}
   const localG=new Map(data.goals.map(x=>[x.clientId,x]));for(const r of freshG.data||[]){if(!localG.has(r.client_id))data.goals.push(remoteToLocalGoal(r));else {const x=localG.get(r.client_id);if(Date.parse(r.updated_at||0)>Date.parse(x.updatedAt||0))Object.assign(x,remoteToLocalGoal(r));}}
-  localStorage.setItem(KEY,JSON.stringify(data));render();renderMovements();renderGoals();cloudMsg('Sincronización completada. Movimientos, objetivos y cuotas Cetelem actualizados en la nube.');
+  localStorage.setItem(KEY,JSON.stringify(data));render();renderMovements();renderGoals();cloudMsg('Sincronización completada. Movimientos, objetivos, presupuestos y cuotas Cetelem actualizados en la nube.');
  }catch(e){cloudMsg('No se pudo sincronizar: '+(e.message||'Error desconocido'));}
 }
 sb.auth.getSession().then(({data})=>{if(data.session){cloudUser=data.session.user;cloudMsg('Sesión activa: '+(cloudUser.email||'cuenta conectada')+'.');}});
